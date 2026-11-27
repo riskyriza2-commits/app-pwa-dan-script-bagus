@@ -62,8 +62,8 @@ service cloud.firestore {
     }
 
     function isValidPengepul(data) {
-      return data.keys().hasAll(['ownerId', 'usaha', 'picName', 'area', 'harga', 'jarak', 'pengiriman', 'rs', 'rn', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'usaha', 'picName', 'area', 'harga', 'jarak', 'pengiriman', 'rs', 'rn', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['ownerId', 'usaha', 'picName', 'area', 'harga', 'jarak', 'pengiriman', 'rs', 'rn', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'usaha', 'picName', 'area', 'harga', 'jarak', 'pengiriman', 'rs', 'rn', 'isPublic', 'createdAt', 'updatedAt'])
         && isValidId(data.ownerId)
         && data.ownerId == request.auth.uid
         && data.usaha is string && data.usaha.size() >= 1 && data.usaha.size() <= 80
@@ -79,18 +79,20 @@ service cloud.firestore {
         && isValidDelivery(data.pengiriman)
         && data.rs is number && data.rs >= 0 && data.rs <= 5
         && data.rn is number && data.rn >= 0
+        && data.isPublic is bool && data.isPublic == true
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function isValidRating(data) {
-      return data.keys().hasAll(['pengepulId', 'orderId', 'by', 'rate', 'createdAt'])
-        && data.keys().hasOnly(['pengepulId', 'orderId', 'by', 'rate', 'createdAt'])
+      return data.keys().hasAll(['pengepulId', 'orderId', 'by', 'rate', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['pengepulId', 'orderId', 'by', 'rate', 'isPublic', 'createdAt'])
         && isValidId(data.pengepulId)
         && isValidId(data.orderId)
         && isValidId(data.by)
         && data.by == request.auth.uid
         && data.rate is int && data.rate >= 1 && data.rate <= 5
+        && data.isPublic is bool && data.isPublic == true
         && data.createdAt is timestamp;
     }
 
@@ -163,7 +165,7 @@ service cloud.firestore {
     // Public Pengepul Directory (no PII)
     match /pengepul/{pengepulId} {
       allow get: if isSignedIn() && isValidId(pengepulId);
-      allow list: if isSignedIn() && existing().ownerId is string;
+      allow list: if isSignedIn() && existing().isPublic == true;
       allow create: if isEmailVerified()
         && isValidId(pengepulId)
         && isOwner(pengepulId)
@@ -176,18 +178,19 @@ service cloud.firestore {
         && isOwner(pengepulId)
         && isValidPengepul(incoming())
         && incoming().ownerId == existing().ownerId
+        && (!('isPublic' in existing()) || incoming().isPublic == existing().isPublic)
         && incoming().rs == existing().rs
         && incoming().rn == existing().rn
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['usaha', 'picName', 'area', 'harga', 'jarak', 'pengiriman', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['usaha', 'picName', 'area', 'harga', 'jarak', 'pengiriman', 'isPublic', 'updatedAt']);
       allow delete: if false;
     }
 
     // Public Verified Order Ratings (no PII)
     match /ratings/{ratingId} {
       allow get: if isSignedIn() && isValidId(ratingId);
-      allow list: if isSignedIn() && existing().pengepulId is string;
+      allow list: if isSignedIn() && existing().isPublic == true;
       allow create: if isEmailVerified()
         && isValidId(ratingId)
         && isValidRating(incoming())

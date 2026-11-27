@@ -98,6 +98,9 @@
         "rn": {
           "type": "number"
         },
+        "isPublic": {
+          "type": "boolean"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -107,7 +110,7 @@
           "format": "date-time"
         }
       },
-      "required": ["ownerId", "usaha", "picName", "area", "harga", "jarak", "pengiriman", "rs", "rn", "createdAt", "updatedAt"]
+      "required": ["ownerId", "usaha", "picName", "area", "harga", "jarak", "pengiriman", "rs", "rn", "isPublic", "createdAt", "updatedAt"]
     },
     "PengepulRating": {
       "title": "PengepulRating",
@@ -135,12 +138,15 @@
         "rate": {
           "type": "integer"
         },
+        "isPublic": {
+          "type": "boolean"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "required": ["pengepulId", "orderId", "by", "rate", "createdAt"]
+      "required": ["pengepulId", "orderId", "by", "rate", "isPublic", "createdAt"]
     },
     "OrderRecord": {
       "title": "OrderRecord",

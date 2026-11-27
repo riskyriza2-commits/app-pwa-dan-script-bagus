@@ -8,6 +8,7 @@ import {
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
@@ -219,8 +220,23 @@ export default function App() {
   useEffect(() => {
     if (!authReady || !firebaseUser || !cloudProfile) return;
 
+    if (cloudProfile.role === 'pengepul') {
+      void getDoc(doc(db, 'pengepul', firebaseUser.uid))
+        .then((snap) => {
+          if (snap.exists() && snap.data().isPublic !== true) {
+            return updateDoc(doc(db, 'pengepul', firebaseUser.uid), {
+              isPublic: true,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        })
+        .catch(() => {
+          // handled via onSnapshot if needed
+        });
+    }
+
     const unsubPengepul = onSnapshot(
-      collection(db, 'pengepul'),
+      query(collection(db, 'pengepul'), where('isPublic', '==', true)),
       (snap) => {
         const list: User[] = snap.docs.map((docSnap) => {
           const d = docSnap.data();
@@ -262,7 +278,7 @@ export default function App() {
     );
 
     const unsubRatings = onSnapshot(
-      collection(db, 'ratings'),
+      query(collection(db, 'ratings'), where('isPublic', '==', true)),
       (snap) => {
         const list: PengepulRatingRecord[] = snap.docs.map((docSnap) => {
           const d = docSnap.data();
@@ -439,6 +455,8 @@ export default function App() {
         showToast('Masuk dibatalkan');
       } else if (code === 'auth/popup-blocked') {
         showToast('Popup diblokir browser. Izinkan popup lalu coba lagi.');
+      } else if (code === 'auth/unauthorized-domain') {
+        showToast('Domain ini belum terdaftar di Authorized Domains Firebase.');
       } else {
         showToast('Gagal masuk dengan Google. Coba lagi.');
       }
@@ -496,6 +514,7 @@ export default function App() {
         },
         rs: 0,
         rn: 0,
+        isPublic: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -653,6 +672,7 @@ export default function App() {
       orderId: target.docId,
       by: firebaseUser.uid,
       rate: Math.round(stars),
+      isPublic: true,
       createdAt: serverTimestamp(),
     });
 
@@ -684,6 +704,7 @@ export default function App() {
     try {
       await updateDoc(doc(db, 'pengepul', firebaseUser.uid), {
         harga: newPrices,
+        isPublic: true,
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
@@ -723,6 +744,7 @@ export default function App() {
     try {
       await updateDoc(doc(db, 'pengepul', firebaseUser.uid), {
         pengiriman: cleanDelivery,
+        isPublic: true,
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
